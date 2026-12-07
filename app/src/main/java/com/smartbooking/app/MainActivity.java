@@ -1,4 +1,4 @@
-package com.example.smartbooking;
+package com.smartbooking.app;
 
 import android.os.Bundle;
 import android.widget.Button;
