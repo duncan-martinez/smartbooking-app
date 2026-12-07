@@ -1,8 +1,9 @@
 package com.smartbooking.app;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
-import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
@@ -11,13 +12,17 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        Button btnServicios = findViewById(R.id.btnServicios);
         Button btnReservar = findViewById(R.id.btnReservar);
         Button btnMisTurnos = findViewById(R.id.btnMisTurnos);
 
+        btnServicios.setOnClickListener(v ->
+                startActivity(new Intent(this, ServiciosActivity.class)));
+
         btnReservar.setOnClickListener(v ->
-                Toast.makeText(this, "Reservar Turno - Proximamente", Toast.LENGTH_SHORT).show());
+                startActivity(new Intent(this, ReservarActivity.class)));
 
         btnMisTurnos.setOnClickListener(v ->
-                Toast.makeText(this, "Mis Turnos - Proximamente", Toast.LENGTH_SHORT).show());
+                startActivity(new Intent(this, MisTurnosActivity.class)));
     }
 }
