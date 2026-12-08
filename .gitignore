@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# APK de contingencia (se pasa por WhatsApp, no se versiona)
+/apk

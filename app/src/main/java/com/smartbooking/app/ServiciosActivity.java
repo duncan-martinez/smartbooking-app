@@ -35,6 +35,9 @@ public class ServiciosActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_servicios);
 
+        // Mantiene la pantalla encendida mientras la app esta visible.
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
         recycler = findViewById(R.id.recyclerServicios);
         txtEstado = findViewById(R.id.txtEstadoServicios);
 

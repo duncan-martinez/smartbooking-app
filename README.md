@@ -5,33 +5,84 @@ Django y permite ver servicios, reservar turnos y ver los turnos reservados.
 
 ## Requisitos
 
-- **Android Studio** instalado (incluye el SDK de Android y el emulador).
-- Conexión a internet **solo la primera vez** (para bajar dependencias de Gradle).
+- **Android Studio** instalado (trae el SDK de Android, el Java y el emulador).
+- Conexión a internet **solo la primera vez** (Gradle baja dependencias).
 
-## Cómo ejecutarlo
+## Cómo ejecutarlo (con doble clic)
 
-1. Abrir **Android Studio** → **Open** → seleccionar la carpeta de este proyecto.
-2. Esperar a que termine el **Gradle Sync** (la primera vez baja dependencias; puede tardar).
-3. Arrancar el **backend** primero (ver el repo `smartbooking-backend`, `iniciar_servidor.bat`).
-4. Elegir un dispositivo y presionar **Run ▶**:
-   - **Emulador**: encender un AVD y correr. No hay que tocar nada (la app usa
-     `http://10.0.2.2:8000/`, que es el PC visto desde el emulador).
-   - **Celular físico por cable USB**: conectar el teléfono (Depuración USB activada),
-     ejecutar en una terminal `adb reverse tcp:8000 tcp:8000`, y cambiar en
-     `app/src/main/java/com/smartbooking/app/api/ApiClient.java` la `BASE_URL` a
-     `http://127.0.0.1:8000/`.
-   - **Celular físico por Wi-Fi**: cambiar `BASE_URL` a la IP LAN del PC,
-     ej. `http://192.168.1.6:8000/` (celular y PC en la misma red).
+1. Encender **primero el backend**: en la carpeta del backend, doble clic en
+   `iniciar_servidor.bat` y **dejar esa ventana abierta**.
+2. En esta carpeta, doble clic en **`iniciar_app.bat`**.
+
+El script hace todo solo. **No hace falta abrir Android Studio.**
+
+| Paso | Qué hace |
+|---|---|
+| 1 | Busca el Android SDK en la PC y genera `local.properties` |
+| 2 | Detecta si hay un **celular conectado por USB** |
+| 3 | Compila la app (solo la primera vez o si cambió el código) |
+| 4 | Instala y abre la app |
+| 5 | Evita que se apague la pantalla mientras dura la demo |
+
+### Celular o emulador: lo elige solo
+
+- Si hay un **celular conectado por cable USB** -> usa el celular. Configura el
+  cable con `adb reverse tcp:8000 tcp:8000`, así el celular llega al backend del
+  PC sin importar la red WiFi ni el firewall de Windows.
+- Si **no hay celular conectado** -> enciende el **emulador** que ya tengas
+  creado en Android Studio.
+
+`app/src/main/java/com/smartbooking/app/api/ApiClient.java` elige solo la
+dirección del backend según el dispositivo:
+
+| Dispositivo | Dirección usada |
+|---|---|
+| Emulador | `http://10.0.2.2:8000/` (10.0.2.2 = localhost del PC visto desde el emulador) |
+| Celular por cable USB | `http://127.0.0.1:8000/` (lo redirige `adb reverse`) |
+
+No hay que cambiar nada a mano ni compilar dos veces.
+
+### Preparar el celular (una sola vez)
+
+**Xiaomi / Redmi / POCO**
+
+1. Ajustes -> Sobre el teléfono -> tocar **"Versión MIUI"** 7 veces.
+2. Ajustes -> Ajustes adicionales -> **Opciones de desarrollador** ->
+   activar **"Depuración USB"**.
+3. En la misma pantalla activar **"Depuración USB (Ajustes de seguridad)"**
+   (es un interruptor aparte y sin él la instalación falla).
+4. Activar **"Instalar vía USB"** si aparece.
+5. Conectar el cable y aceptar el cartel **"¿Permitir depuración USB?"**.
+
+**Samsung**
+
+1. Ajustes -> Información del teléfono -> Información del software ->
+   tocar **"Número de compilación"** 7 veces.
+2. Ajustes -> Opciones de desarrollador -> activar **"Depuración USB"**.
+3. Conectar el cable y aceptar el cartel **"¿Permitir depuración USB?"**.
+
+En los dos casos, si el celular queda en **"Solo carga"**, cambiarlo a
+**"Transferir archivos"**: en modo carga adb no lo detecta.
+
+## Si la PC es lenta y no puede compilar
+
+Compilar Gradle la primera vez puede tardar mucho en una PC modesta. Alternativa:
+copiar el archivo `app-debug.apk` ya compilado dentro de la carpeta `apk/` de este
+proyecto. `iniciar_app.bat` lo detecta y lo instala **sin compilar nada**.
 
 ## Pantallas
 
 - **Ver Servicios**: lista de servicios (`GET /api/servicios/`).
 - **Reservar Turno**: formulario para crear un turno (`POST /api/turnos/`).
 - **Mis Turnos**: turnos reservados (`GET /api/turnos/`).
-- Si el backend no responde, la app usa datos de respaldo locales (`DatosRespaldo`).
+
+Las tres pantallas leen y escriben en el backend. Si el backend está apagado, la
+app abre igual pero muestra un mensaje de error de conexión.
 
 ## Notas
 
-- El manifest ya incluye `android:usesCleartextTraffic="true"` para permitir HTTP en
-  desarrollo (Android 9+). No quitarlo en desarrollo.
+- El manifest ya incluye `android:usesCleartextTraffic="true"` para permitir HTTP
+  en desarrollo (Android 9+). No quitarlo en desarrollo.
+- `local.properties` no está en el repo (depende de cada PC): lo genera
+  `iniciar_app.bat` automáticamente.
 - Documentación extra de la demo en `DEMO.md`.

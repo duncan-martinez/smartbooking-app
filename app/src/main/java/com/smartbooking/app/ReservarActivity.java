@@ -39,6 +39,9 @@ public class ReservarActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_reservar);
 
+        // Mantiene la pantalla encendida mientras la app esta visible.
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
         spinner = findViewById(R.id.spinnerServicios);
         edtCliente = findViewById(R.id.edtCliente);
         edtFecha = findViewById(R.id.edtFecha);

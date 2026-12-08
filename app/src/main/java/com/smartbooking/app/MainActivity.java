@@ -12,6 +12,10 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        // Mantiene la pantalla encendida mientras la app esta visible.
+        // Util para la demo: el emulador no se apaga solo.
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
         Button btnServicios = findViewById(R.id.btnServicios);
         Button btnReservar = findViewById(R.id.btnReservar);
         Button btnMisTurnos = findViewById(R.id.btnMisTurnos);
