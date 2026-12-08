@@ -47,6 +47,7 @@ Por eso **no hay que tocar la IP del WiFi** ni el firewall de Windows.
 | La app dice "error de conexion" | El backend esta apagado, o se desconecto el cable USB (volver a ejecutar `iniciar_app.bat`) |
 | El celular no aparece (queda en "Solo carga") | Bajar la barra de notificaciones y elegir "Transferir archivos" |
 | No hay ningun AVD creado | Crear un telefono virtual en Android Studio (Device Manager) o usar un celular por USB |
+| La app muestra bien los datos pero el cartel dice "Mostrando datos de ejemplo" | El emulador arranco sin red: `iniciar_app.bat` lo detecta, reinicia Android solo y avisa. Si el aviso dice "sigue sin red", cerrar el emulador con la X y volver a ejecutar |
 
 ## Datos de ejemplo ya cargados
 
