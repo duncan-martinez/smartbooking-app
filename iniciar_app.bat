@@ -5,22 +5,33 @@ title SmartBooking - App Android
 color 0B
 
 REM ============================================================
-REM  SmartBooking - Abre la app en el celular o en el emulador
+REM  SmartBooking - Abre la app en el telefono o en el emulador
 REM  Uso: doble clic en este archivo.
 REM
 REM  Hace todo solo:
-REM    1. Busca el Android SDK en la PC
+REM    1. Busca el Android Studio (SDK) en la PC
 REM    2. Detecta si hay un CELULAR conectado por USB
-REM       - si hay celular  -> lo usa (configura el cable con adb reverse)
+REM       - si hay celular  -> lo usa (configura el cable)
 REM       - si no hay       -> enciende el emulador
-REM    3. Compila la app solo la primera vez (o si cambio el codigo)
+REM       - si no hay ninguno creado -> lo crea solo
+REM    3. Usa la app ya compilada (carpeta apk) o la compila
 REM    4. Instala, abre la app y evita que se apague la pantalla
+REM
+REM  Deja un archivo ultimo_arranque.txt con todo lo que paso,
+REM  para poder revisarlo si algo falla.
 REM ============================================================
 
 echo ============================================================
-echo   SmartBooking - Aplicacion Android
+echo   SmartBooking
 echo ============================================================
 echo.
+
+REM ------------------------------------------------------------------
+REM  Registro de lo que va pasando (queda en ultimo_arranque.txt)
+REM ------------------------------------------------------------------
+> "ultimo_arranque.txt" echo SmartBooking - registro de este arranque
+>> "ultimo_arranque.txt" echo Fecha: %DATE% %TIME%
+>> "ultimo_arranque.txt" echo PC: %COMPUTERNAME%   Usuario de Windows: %USERNAME%
 
 REM ------------------------------------------------------------------
 REM  1) Buscar el Android SDK
@@ -30,11 +41,16 @@ if defined ANDROID_SDK_ROOT if exist "%ANDROID_SDK_ROOT%\platform-tools\adb.exe"
 if not defined SDK if defined ANDROID_HOME if exist "%ANDROID_HOME%\platform-tools\adb.exe" set "SDK=%ANDROID_HOME%"
 if not defined SDK if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" set "SDK=%LOCALAPPDATA%\Android\Sdk"
 if not defined SDK if exist "%USERPROFILE%\AppData\Local\Android\Sdk\platform-tools\adb.exe" set "SDK=%USERPROFILE%\AppData\Local\Android\Sdk"
+if not defined SDK if exist "C:\Android\Sdk\platform-tools\adb.exe" set "SDK=C:\Android\Sdk"
+if not defined SDK if exist "%ProgramFiles%\Android\Sdk\platform-tools\adb.exe" set "SDK=%ProgramFiles%\Android\Sdk"
 if not defined SDK call :leer_local_properties
 if not defined SDK goto error_sin_sdk
 
 set "ADB=%SDK%\platform-tools\adb.exe"
 set "EMULADOR=%SDK%\emulator\emulator.exe"
+set "ANDROID_SDK_ROOT=%SDK%"
+set "ANDROID_HOME=%SDK%"
+call :log "SDK encontrado: %SDK%"
 
 REM ------------------------------------------------------------------
 REM  Modo interno: latido para mantener despierta la pantalla.
@@ -43,9 +59,9 @@ REM  Se revisa aca, despues de tener la ruta de adb.
 REM ------------------------------------------------------------------
 if /I "%~1"=="--vigilar" goto vigilante
 
-echo SDK de Android encontrado en:
-echo   %SDK%
+echo Android Studio encontrado.
 echo.
+call :buscar_java
 
 REM ------------------------------------------------------------------
 REM  2) Generar local.properties (Gradle lo necesita para compilar).
@@ -53,7 +69,7 @@ REM     No esta en GitHub porque depende de cada PC.
 REM ------------------------------------------------------------------
 call :crear_local_properties
 
-echo [1/5] Revisando que dispositivos hay conectados...
+echo   Revisando que telefono hay conectado...
 "%ADB%" start-server >nul 2>&1
 
 set "SERIAL_CELULAR="
@@ -62,9 +78,10 @@ set "HAY_NO_AUTORIZADO="
 
 for /f "skip=1 tokens=1,2" %%A in ('"%ADB%" devices 2^>nul') do call :ver_dispositivo "%%A" "%%B"
 
+call :log "Dispositivos: celular=%SERIAL_CELULAR% emulador=%SERIAL_EMULADOR% sin_autorizar=%HAY_NO_AUTORIZADO%"
 if defined SERIAL_CELULAR goto modo_celular
 if defined SERIAL_EMULADOR goto modo_emulador
-if defined HAY_NO_AUTORIZADO goto error_no_autorizado
+if defined HAY_NO_AUTORIZADO call :aviso_celular_sin_autorizar
 goto arrancar_emulador
 
 REM ------------------------------------------------------------------
@@ -98,6 +115,27 @@ set "SDKTMP=%SDKTMP::=\:%"
 echo Archivo local.properties preparado.
 exit /b 0
 
+REM ------------------------------------------------------------------
+REM  Anotar una linea en ultimo_arranque.txt
+REM ------------------------------------------------------------------
+:log
+>> "ultimo_arranque.txt" echo   %~1
+exit /b 0
+
+REM ------------------------------------------------------------------
+REM  Buscar un Java utilizable. Android Studio trae el suyo (jbr).
+REM ------------------------------------------------------------------
+:buscar_java
+if exist "%JAVA_HOME%\bin\java.exe" exit /b 0
+if exist "%ProgramFiles%\Android\Android Studio\jbr\bin\java.exe" set "JAVA_HOME=%ProgramFiles%\Android\Android Studio\jbr"
+if not defined JAVA_HOME if exist "%LOCALAPPDATA%\Programs\Android Studio\jbr\bin\java.exe" set "JAVA_HOME=%LOCALAPPDATA%\Programs\Android Studio\jbr"
+if not defined JAVA_HOME if exist "%ProgramFiles%\Android\Android Studio1\jbr\bin\java.exe" set "JAVA_HOME=%ProgramFiles%\Android\Android Studio1\jbr"
+if not defined JAVA_HOME if exist "%ProgramFiles%\Android\Android Studio Preview\jbr\bin\java.exe" set "JAVA_HOME=%ProgramFiles%\Android\Android Studio Preview\jbr"
+if not defined JAVA_HOME exit /b 0
+set "PATH=%JAVA_HOME%\bin;%PATH%"
+call :log "Java: %JAVA_HOME%"
+exit /b 0
+
 
 REM ==================================================================
 REM  MODO CELULAR  (hay un telefono conectado por cable USB)
@@ -111,12 +149,12 @@ echo   Se va a usar el celular (no hace falta el emulador).
 echo.
 call :revisar_backend
 
-echo [2/5] Conectando el celular con la PC por el cable...
+echo   Conectando el celular con la PC por el cable...
 "%ADB%" -s %SERIAL_CELULAR% reverse --remove-all >nul 2>&1
 "%ADB%" -s %SERIAL_CELULAR% reverse tcp:8000 tcp:8000 >nul 2>&1
 "%ADB%" -s %SERIAL_CELULAR% reverse --list 2>nul | findstr /C:"tcp:8000" >nul
 if errorlevel 1 goto error_reverse
-echo   Listo: el celular ya ve el backend en 127.0.0.1:8000
+echo   Listo, el celular ya esta conectado.
 echo.
 goto buscar_apk
 
@@ -134,7 +172,7 @@ if defined HAY_NO_AUTORIZADO call :aviso_celular_sin_autorizar
 call :revisar_backend
 call :traer_emulador
 call :revisar_red_emulador
-echo [2/5] El emulador ya estaba encendido.
+echo   El telefono de la pantalla ya estaba encendido.
 echo.
 goto buscar_apk
 
@@ -153,9 +191,11 @@ if not exist "%EMULADOR%" goto error_sin_emulador
 set "AVD="
 if defined SMARTBOOKING_AVD set "AVD=%SMARTBOOKING_AVD%"
 if not defined AVD for /f "delims=" %%A in ('"%EMULADOR%" -list-avds 2^>nul') do if not defined AVD set "AVD=%%A"
+if not defined AVD call :crear_avd
 if not defined AVD goto error_sin_avd
+call :log "AVD elegido: %AVD%"
 
-echo [2/5] Encendiendo el emulador "%AVD%" (puede tardar 1 o 2 minutos)...
+echo   Encendiendo el telefono. Tarda 1 o 2 minutos, espera...
 start "Emulador Android" "%EMULADOR%" -avd %AVD% -gpu auto >nul 2>&1
 
 set "SERIAL_EMULADOR="
@@ -173,7 +213,7 @@ goto esperando_emulador
 
 :emulador_listo
 set "SERIE=-s %SERIAL_EMULADOR%"
-echo   Emulador encendido y listo (%SERIAL_EMULADOR%).
+echo   Listo, el telefono ya esta encendido.
 echo.
 call :traer_emulador
 call :revisar_red_emulador
@@ -219,6 +259,37 @@ set "SERIAL_EMULADOR=%~1"
 exit /b 0
 
 REM ==================================================================
+REM  No hay ningun telefono virtual creado: se crea uno solo.
+REM  Usa la primera imagen de Android que ya tenga Android Studio.
+REM ==================================================================
+:crear_avd
+set "AVDMANAGER="
+if exist "%SDK%\cmdline-tools\latest\bin\avdmanager.bat" set "AVDMANAGER=%SDK%\cmdline-tools\latest\bin\avdmanager.bat"
+if not defined AVDMANAGER if exist "%SDK%\cmdline-tools\bin\avdmanager.bat" set "AVDMANAGER=%SDK%\cmdline-tools\bin\avdmanager.bat"
+if not defined AVDMANAGER if exist "%SDK%\tools\bin\avdmanager.bat" set "AVDMANAGER=%SDK%\tools\bin\avdmanager.bat"
+if not defined AVDMANAGER call :log "No se encontro avdmanager en el SDK."
+if not defined AVDMANAGER exit /b 0
+
+echo.
+echo   No habia ningun telefono virtual. Se crea uno solo ahora.
+echo.
+
+set "IMAGEN_AVD="
+set "SMARTBOOKING_SDK=%SDK%"
+for /f "delims=" %%I in ('powershell -NoProfile -Command "$b=Join-Path $env:SMARTBOOKING_SDK 'system-images'; $r=''; if(Test-Path $b){ $d=Get-ChildItem $b -Recurse -Directory -ErrorAction SilentlyContinue; $m=$null; foreach($x in $d){ if($x.Name -eq 'x86_64' -and -not $m){ $m=$x } }; if(-not $m){ foreach($x in $d){ if($x.Name -eq 'x86' -and -not $m){ $m=$x } } }; if($m){ $r=$m.FullName.Substring($b.Length+1) .Replace([char]92,';') } }; $r" 2^>nul') do if not defined IMAGEN_AVD set "IMAGEN_AVD=%%I"
+if not defined IMAGEN_AVD call :log "No hay imagenes de Android instaladas (system-images)."
+if not defined IMAGEN_AVD exit /b 0
+call :log "Imagen de Android para el telefono virtual: %IMAGEN_AVD%"
+
+echo no | call "%AVDMANAGER%" create avd -n SmartBooking -k "system-images;%IMAGEN_AVD%" -d pixel_5 --force >> "ultimo_arranque.txt" 2>&1
+
+set "AVD="
+for /f "delims=" %%A in ('"%EMULADOR%" -list-avds 2^>nul') do if not defined AVD set "AVD=%%A"
+if not defined AVD call :log "No se pudo crear el telefono virtual."
+if defined AVD call :log "Telefono virtual creado: %AVD%"
+exit /b 0
+
+REM ==================================================================
 REM  Revisar que el backend este respondiendo
 REM ==================================================================
 :revisar_backend
@@ -253,27 +324,26 @@ REM ==================================================================
 :buscar_apk
 set "APK=app\build\outputs\apk\debug\app-debug.apk"
 set "APK_EXTERNO=apk\app-debug.apk"
-if exist "%APK%" echo [3/5] La app ya estaba compilada.
+if exist "%APK%" echo   La app ya estaba preparada.
 if exist "%APK%" goto instalar
 if exist "%APK_EXTERNO%" goto usar_apk_externo
 goto compilar
 
 :usar_apk_externo
-echo [3/5] Usando el APK ya compilado que esta en la carpeta "apk".
+echo   Usando la app que viene con el proyecto.
 echo.
 set "APK=%APK_EXTERNO%"
 goto instalar
 
 :compilar
-echo [3/5] Compilando la app...
+echo   Preparando la app (la primera vez tarda varios minutos)...
 echo   Solo tarda la primera vez. Puede pasar varios minutos sin mostrar nada.
 echo.
 if not exist "gradlew.bat" goto error_sin_gradle
 
 REM Gradle necesita Java 17. Si esta instalado Android Studio, se usa su Java.
-if exist "%ProgramFiles%\Android\Android Studio\jbr\bin\java.exe" set "JAVA_HOME=%ProgramFiles%\Android\Android Studio\jbr"
-if not defined JAVA_HOME if exist "%LOCALAPPDATA%\Programs\Android Studio\jbr\bin\java.exe" set "JAVA_HOME=%LOCALAPPDATA%\Programs\Android Studio\jbr"
-if defined JAVA_HOME echo   Usando Java de: %JAVA_HOME%
+call :buscar_java
+if defined JAVA_HOME echo   Usando Java de Android Studio.
 
 call gradlew.bat assembleDebug
 if errorlevel 1 goto error_compilar
@@ -286,12 +356,12 @@ REM ==================================================================
 REM  Instalar y abrir
 REM ==================================================================
 :instalar
-echo [4/5] Instalando la app en el dispositivo...
-echo   Si el telefono muestra un cartel pidiendo permiso, aceptalo.
+echo   Instalando la app...
+echo   Si aparece un cartel en el telefono, apreta Permitir.
 "%ADB%" %SERIE% install -r "%APK%"
 if errorlevel 1 goto error_instalar
 echo.
-echo [5/5] Abriendo SmartBooking...
+echo   Abriendo SmartBooking...
 goto abrir_app
 
 REM Abre la app y confirma que quedo adelante.
@@ -341,16 +411,16 @@ REM ==================================================================
 :fin_ok
 echo.
 echo ============================================================
-echo   LISTO. La app SmartBooking ya esta abierta.
+echo   LISTO. SmartBooking ya esta abierta.
 echo ============================================================
 echo.
-if /I "%MODO%"=="CELULAR" echo   IMPORTANTE: no desconectes el cable USB mientras mostras la app.
-if /I "%MODO%"=="CELULAR" echo   Si se desconecta, volve a ejecutar este archivo.
-if /I "%MODO%"=="EMULADOR" echo   IMPORTANTE: deja el emulador abierto, no lo cierres.
+if /I "%MODO%"=="CELULAR" echo   No desconectes el cable mientras mostras la app.
+if /I "%MODO%"=="CELULAR" echo   Si se desconecta, volve a hacer doble clic aca.
+if /I "%MODO%"=="EMULADOR" echo   No cierres la ventana del telefono.
 echo.
-echo   Esta ventana la podes cerrar cuando quieras.
-echo   El backend (iniciar_servidor.bat) tiene que quedar abierto aparte.
+echo   Esta ventana la podes cerrar.
 echo.
+call :log "FIN OK - modo %MODO%"
 pause
 exit /b 0
 
@@ -359,26 +429,14 @@ REM  Errores (mensaje en pantalla y espera de un Enter)
 REM ==================================================================
 :error_sin_sdk
 echo.
-echo ERROR: no se encontro el Android SDK en esta PC.
+echo NO SE ENCONTRO ANDROID STUDIO EN ESTA PC.
 echo.
 echo Que hacer:
 echo   1. Instala Android Studio desde https://developer.android.com/studio
-echo   2. Abrilo una vez y deja que termine de descargar el SDK.
-echo   3. Volve a ejecutar este archivo.
+echo   2. Abrilo una vez y espera a que termine de prepararse.
+echo   3. Volve a hacer doble clic en este archivo.
 echo.
-pause
-exit /b 1
-
-:error_no_autorizado
-echo.
-echo ERROR: el celular esta conectado pero todavia no autorizo a esta PC.
-echo.
-echo Que hacer:
-echo   1. Mira la pantalla del celular: tiene que aparecer un cartel
-echo      que dice "Permitir depuracion USB?".
-echo   2. Toca "Permitir" o "Permitir siempre desde esta computadora".
-echo   3. Si el cartel no aparece: desconecta y volve a conectar el cable.
-echo   4. Volve a ejecutar este archivo.
+echo   Si ya lo tenes instalado, avisale al profesor.
 echo.
 pause
 exit /b 1
@@ -409,14 +467,17 @@ exit /b 1
 
 :error_sin_avd
 echo.
-echo ERROR: no hay ningun dispositivo virtual (AVD) creado.
+echo NO SE PUDO PREPARAR EL TELEFONO VIRTUAL.
 echo.
 echo Que hacer:
-echo   1. Abri Android Studio.
-echo   2. Anda a "Device Manager" y crea un telefono virtual (Create Device).
-echo   3. Volve a ejecutar este archivo.
+echo   1. Abri Android Studio y espera a que termine de cargar.
+echo   2. En la pantalla inicial apreta "More Actions" y despues
+echo      "Virtual Device Manager" (o "Device Manager").
+echo   3. Apreta "Create Virtual Device", elegi un telefono y
+echo      anda apretando "Next" hasta el final.
+echo   4. Volve a hacer doble clic en este archivo.
 echo.
-echo   Alternativa: conecta un celular Android por USB y volve a ejecutar.
+echo   Lo que paso quedo anotado en ultimo_arranque.txt
 echo.
 pause
 exit /b 1
@@ -444,16 +505,15 @@ exit /b 1
 
 :error_compilar
 echo.
-echo ERROR: no se pudo compilar la app.
+echo NO SE PUDO PREPARAR LA APP.
 echo.
 echo Que hacer:
-echo   1. Revisa los mensajes de error que aparecen arriba.
-echo   2. Si habla de JAVA_HOME o de la version de Java: instala
-echo      Android Studio, que ya trae el Java necesario.
-echo   3. Si habla de conexion: revisa internet (la primera vez
-echo      Gradle descarga archivos).
-echo   4. Si no podes compilar en esta PC, pedile al profesor el archivo
-echo      app-debug.apk y ponelo en la carpeta "apk" de este proyecto.
+echo   1. Pedile al profesor el archivo app-debug.apk
+echo   2. Ponelo dentro de la carpeta "apk" de este proyecto
+echo      (con ese nombre exacto: app-debug.apk).
+echo   3. Volve a hacer doble clic en este archivo.
+echo.
+echo   Lo que paso quedo anotado en ultimo_arranque.txt
 echo.
 pause
 exit /b 1

@@ -14,5 +14,10 @@
 .cxx
 local.properties
 
-# APK de contingencia (se pasa por WhatsApp, no se versiona)
-/apk
+# Registro que genera iniciar_app.bat en cada arranque
+ultimo_arranque.txt
+salida_prueba.txt
+
+# La carpeta /apk SI se versiona: lleva la app ya compilada para que
+# funcione con doble clic sin Android Studio ni internet.
+# No agregar /apk aca.
