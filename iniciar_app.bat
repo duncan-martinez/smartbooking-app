@@ -27,13 +27,6 @@ echo ============================================================
 echo.
 
 REM ------------------------------------------------------------------
-REM  Registro de lo que va pasando (queda en ultimo_arranque.txt)
-REM ------------------------------------------------------------------
-> "ultimo_arranque.txt" echo SmartBooking - registro de este arranque
->> "ultimo_arranque.txt" echo Fecha: %DATE% %TIME%
->> "ultimo_arranque.txt" echo PC: %COMPUTERNAME%   Usuario de Windows: %USERNAME%
-
-REM ------------------------------------------------------------------
 REM  1) Buscar el Android SDK
 REM ------------------------------------------------------------------
 set "SDK="
@@ -50,7 +43,6 @@ set "ADB=%SDK%\platform-tools\adb.exe"
 set "EMULADOR=%SDK%\emulator\emulator.exe"
 set "ANDROID_SDK_ROOT=%SDK%"
 set "ANDROID_HOME=%SDK%"
-call :log "SDK encontrado: %SDK%"
 
 REM ------------------------------------------------------------------
 REM  Modo interno: latido para mantener despierta la pantalla.
@@ -58,6 +50,16 @@ REM  El script se vuelve a llamar a si mismo con --vigilar <serie>.
 REM  Se revisa aca, despues de tener la ruta de adb.
 REM ------------------------------------------------------------------
 if /I "%~1"=="--vigilar" goto vigilante
+
+REM ------------------------------------------------------------------
+REM  Registro de lo que va pasando (queda en ultimo_arranque.txt).
+REM  Ojo: el modo vigilante vuelve a entrar a este archivo, por eso el
+REM  registro se crea DESPUES de ese control y no se borra solo.
+REM ------------------------------------------------------------------
+> "ultimo_arranque.txt" echo SmartBooking - registro de este arranque
+>> "ultimo_arranque.txt" echo Fecha: %DATE% %TIME%
+>> "ultimo_arranque.txt" echo PC: %COMPUTERNAME%   Usuario de Windows: %USERNAME%
+call :log "SDK encontrado: %SDK%"
 
 echo Android Studio encontrado.
 echo.
