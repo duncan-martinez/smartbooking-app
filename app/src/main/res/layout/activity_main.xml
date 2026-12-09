@@ -22,12 +22,28 @@
         android:textSize="16sp"
         android:layout_marginTop="8dp" />
 
+    <TextView
+        android:id="@+id/txtBienvenida"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="No iniciaste sesion"
+        android:textSize="14sp"
+        android:textColor="#666666"
+        android:layout_marginTop="8dp" />
+
+    <Button
+        android:id="@+id/btnSesion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Ingresar"
+        android:layout_marginTop="24dp" />
+
     <Button
         android:id="@+id/btnServicios"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Ver Servicios"
-        android:layout_marginTop="32dp" />
+        android:layout_marginTop="12dp" />
 
     <Button
         android:id="@+id/btnReservar"
@@ -43,4 +59,13 @@
         android:text="Mis Turnos"
         android:layout_marginTop="12dp" />
 
+    <Button
+        android:id="@+id/btnAdminTurnos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Panel de Administracion"
+        android:visibility="gone"
+        android:layout_marginTop="12dp" />
+
 </LinearLayout>
+
