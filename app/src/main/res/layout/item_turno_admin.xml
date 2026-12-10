@@ -45,7 +45,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Profesional: sin asignar"
+            android:text="Reserva N."
             android:textSize="14sp"
             android:textColor="#444444" />
 
@@ -64,7 +64,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Gestionar turno" />
+            android:text="Gestionar reserva" />
 
     </LinearLayout>
 

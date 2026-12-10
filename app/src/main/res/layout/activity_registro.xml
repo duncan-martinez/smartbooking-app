@@ -80,7 +80,7 @@
             android:id="@+id/edtRegPassword"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Minimo 6 caracteres"
+            android:hint="Minimo 9, con mayuscula, minuscula y numero"
             android:inputType="textPassword"
             android:autofillHints="newPassword"
             android:layout_marginBottom="20dp" />

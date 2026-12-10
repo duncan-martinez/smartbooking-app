@@ -8,7 +8,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Panel de Administracion"
+        android:text="Panel de reservas"
         android:textSize="22sp"
         android:textStyle="bold"
         android:textColor="#6200EE"
@@ -35,7 +35,7 @@
         android:id="@+id/txtEstadoAdmin"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Cargando turnos..."
+        android:text="Cargando reservas..."
         android:paddingHorizontal="16dp"
         android:paddingBottom="8dp"
         android:textColor="#666666" />

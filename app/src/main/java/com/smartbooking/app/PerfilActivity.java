@@ -11,10 +11,10 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.smartbooking.app.api.ApiClientV2;
+import com.smartbooking.app.api.ApiClient;
 import com.smartbooking.app.api.ApiError;
 import com.smartbooking.app.data.SessionManager;
-import com.smartbooking.app.model.RespuestaSimple;
+import com.smartbooking.app.model.RefreshRequest;
 import com.smartbooking.app.model.Usuario;
 
 import retrofit2.Call;
@@ -39,8 +39,6 @@ public class PerfilActivity extends AppCompatActivity {
             finish();
             return;
         }
-        ApiClientV2.setToken(sesion.getToken());
-
         txtNombre = findViewById(R.id.txtPerfilNombre);
         txtUsuario = findViewById(R.id.txtPerfilUsuario);
         txtRol = findViewById(R.id.txtPerfilRol);
@@ -65,7 +63,7 @@ public class PerfilActivity extends AppCompatActivity {
 
     private void cargarPerfil() {
         progress.setVisibility(View.VISIBLE);
-        ApiClientV2.getApiService().perfil().enqueue(new Callback<Usuario>() {
+        ApiClient.getApiService().perfil().enqueue(new Callback<Usuario>() {
             @Override
             public void onResponse(@NonNull Call<Usuario> call,
                                    @NonNull Response<Usuario> response) {
@@ -73,8 +71,10 @@ public class PerfilActivity extends AppCompatActivity {
                 if (response.isSuccessful() && response.body() != null) {
                     Usuario usuario = response.body();
                     SessionManager sesion = SessionManager.get(PerfilActivity.this);
-                    sesion.guardarSesion(sesion.getToken(), usuario);
+                    sesion.guardarUsuario(usuario);
                     mostrar(sesion);
+                } else if (ApiError.esSesionVencida(response)) {
+                    terminarSesion();
                 } else {
                     Toast.makeText(PerfilActivity.this,
                             ApiError.mensaje(response), Toast.LENGTH_LONG).show();
@@ -85,30 +85,36 @@ public class PerfilActivity extends AppCompatActivity {
             public void onFailure(@NonNull Call<Usuario> call, @NonNull Throwable t) {
                 progress.setVisibility(View.GONE);
                 Toast.makeText(PerfilActivity.this,
-                        "No se pudo conectar al servidor.", Toast.LENGTH_LONG).show();
+                        ApiError.mensaje(t), Toast.LENGTH_LONG).show();
             }
         });
     }
 
     private void cerrarSesion() {
+        String refresh = SessionManager.get(this).getRefreshToken();
+        if (refresh == null || refresh.isEmpty()) {
+            terminarSesion();
+            return;
+        }
         progress.setVisibility(View.VISIBLE);
-        ApiClientV2.getApiService().logout().enqueue(new Callback<RespuestaSimple>() {
-            @Override
-            public void onResponse(@NonNull Call<RespuestaSimple> call,
-                                   @NonNull Response<RespuestaSimple> response) {
-                terminarSesion();
-            }
+        ApiClient.getApiService().logout(new RefreshRequest(refresh))
+                .enqueue(new Callback<Void>() {
+                    @Override
+                    public void onResponse(@NonNull Call<Void> call,
+                                           @NonNull Response<Void> response) {
+                        terminarSesion();
+                    }
 
-            @Override
-            public void onFailure(@NonNull Call<RespuestaSimple> call, @NonNull Throwable t) {
-                terminarSesion();
-            }
-        });
+                    @Override
+                    public void onFailure(@NonNull Call<Void> call, @NonNull Throwable t) {
+                        terminarSesion();
+                    }
+                });
     }
 
     private void terminarSesion() {
+        progress.setVisibility(View.GONE);
         SessionManager.get(this).cerrarSesion();
-        ApiClientV2.setToken(null);
         Toast.makeText(this, "Sesion cerrada", Toast.LENGTH_SHORT).show();
         startActivity(new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK));

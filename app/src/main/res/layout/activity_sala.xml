@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFF">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="La sala"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:textColor="#6200EE" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Sala principal"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Una sola sala para todas las reservas. El sistema controla que no existan dos reservas superpuestas en el mismo horario."
+            android:textSize="15sp"
+            android:textColor="#444444" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Capacidad: 1 reserva por franja horaria&#10;Horario de atencion: lunes a viernes de 9:00 a 18:00 y sabados de 9:00 a 13:00"
+            android:textSize="15sp"
+            android:textColor="#444444" />
+
+        <Button
+            android:id="@+id/btnVolverSala"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Volver" />
+
+    </LinearLayout>
+
+</ScrollView>

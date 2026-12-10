@@ -39,31 +39,53 @@
         android:layout_marginTop="24dp" />
 
     <Button
-        android:id="@+id/btnServicios"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Ver Servicios"
-        android:layout_marginTop="12dp" />
-
-    <Button
         android:id="@+id/btnReservar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Reservar Turno"
+        android:text="Reservar la sala"
         android:layout_marginTop="12dp" />
 
     <Button
         android:id="@+id/btnMisTurnos"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Mis Turnos"
+        android:text="Mis reservas"
+        android:layout_marginTop="12dp" />
+
+    <Button
+        android:id="@+id/btnServicios"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Servicios"
+        android:layout_marginTop="12dp" />
+
+    <Button
+        android:id="@+id/btnSala"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="La sala"
+        android:layout_marginTop="12dp" />
+
+    <Button
+        android:id="@+id/btnContacto"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Contacto"
         android:layout_marginTop="12dp" />
 
     <Button
         android:id="@+id/btnAdminTurnos"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Panel de Administracion"
+        android:text="Panel de reservas (admin)"
+        android:visibility="gone"
+        android:layout_marginTop="12dp" />
+
+    <Button
+        android:id="@+id/btnUsuarios"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Gestionar usuarios (admin)"
         android:visibility="gone"
         android:layout_marginTop="12dp" />
 

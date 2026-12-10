@@ -7,13 +7,12 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.smartbooking.app.api.ApiClientV2;
 import com.smartbooking.app.data.SessionManager;
 
 public class MainActivity extends AppCompatActivity {
 
     private TextView txtBienvenida;
-    private Button btnSesion, btnAdminTurnos;
+    private Button btnSesion, btnAdminTurnos, btnUsuarios;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,9 +26,12 @@ public class MainActivity extends AppCompatActivity {
         txtBienvenida = findViewById(R.id.txtBienvenida);
         btnSesion = findViewById(R.id.btnSesion);
         btnAdminTurnos = findViewById(R.id.btnAdminTurnos);
+        btnUsuarios = findViewById(R.id.btnUsuarios);
         Button btnServicios = findViewById(R.id.btnServicios);
         Button btnReservar = findViewById(R.id.btnReservar);
         Button btnMisTurnos = findViewById(R.id.btnMisTurnos);
+        Button btnSala = findViewById(R.id.btnSala);
+        Button btnContacto = findViewById(R.id.btnContacto);
 
         btnSesion.setOnClickListener(v -> {
             SessionManager sesion = SessionManager.get(this);
@@ -48,13 +50,21 @@ public class MainActivity extends AppCompatActivity {
 
         btnAdminTurnos.setOnClickListener(v ->
                 startActivity(new Intent(this, AdminTurnosActivity.class)));
+
+        btnUsuarios.setOnClickListener(v ->
+                startActivity(new Intent(this, UsuariosActivity.class)));
+
+        btnSala.setOnClickListener(v ->
+                startActivity(new Intent(this, SalaActivity.class)));
+
+        btnContacto.setOnClickListener(v ->
+                startActivity(new Intent(this, ContactoActivity.class)));
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         SessionManager sesion = SessionManager.get(this);
-        ApiClientV2.setToken(sesion.getToken());
 
         if (sesion.haySesion()) {
             String rol = sesion.esAdmin() ? " (administrador)" : "";
@@ -65,6 +75,7 @@ public class MainActivity extends AppCompatActivity {
             btnSesion.setText("Ingresar");
         }
         btnAdminTurnos.setVisibility(sesion.esAdmin() ? Button.VISIBLE : Button.GONE);
+        btnUsuarios.setVisibility(sesion.esAdmin() ? Button.VISIBLE : Button.GONE);
     }
 }
 

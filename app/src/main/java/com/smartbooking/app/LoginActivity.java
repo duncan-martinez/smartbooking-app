@@ -12,11 +12,11 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.smartbooking.app.api.ApiClientV2;
+import com.smartbooking.app.api.ApiClient;
 import com.smartbooking.app.api.ApiError;
 import com.smartbooking.app.data.SessionManager;
+import com.smartbooking.app.model.AuthResponse;
 import com.smartbooking.app.model.LoginRequest;
-import com.smartbooking.app.model.RespuestaAuth;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -62,20 +62,18 @@ public class LoginActivity extends AppCompatActivity {
         progress.setVisibility(View.VISIBLE);
         btnIngresar.setEnabled(false);
 
-        ApiClientV2.getApiService()
+        ApiClient.getApiService()
                 .login(new LoginRequest(usuario, password))
-                .enqueue(new Callback<RespuestaAuth>() {
+                .enqueue(new Callback<AuthResponse>() {
                     @Override
-                    public void onResponse(@NonNull Call<RespuestaAuth> call,
-                                           @NonNull Response<RespuestaAuth> response) {
+                    public void onResponse(@NonNull Call<AuthResponse> call,
+                                           @NonNull Response<AuthResponse> response) {
                         progress.setVisibility(View.GONE);
                         btnIngresar.setEnabled(true);
                         if (response.isSuccessful() && response.body() != null
-                                && response.body().getToken() != null) {
-                            RespuestaAuth auth = response.body();
-                            SessionManager.get(LoginActivity.this)
-                                    .guardarSesion(auth.getToken(), auth.getUsuario());
-                            ApiClientV2.setToken(auth.getToken());
+                                && response.body().getAccess() != null) {
+                            AuthResponse auth = response.body();
+                            SessionManager.get(LoginActivity.this).guardarSesion(auth);
                             Toast.makeText(LoginActivity.this,
                                     "Bienvenido/a " + auth.getUsuario().getNombre(),
                                     Toast.LENGTH_SHORT).show();
@@ -88,12 +86,12 @@ public class LoginActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onFailure(@NonNull Call<RespuestaAuth> call,
+                    public void onFailure(@NonNull Call<AuthResponse> call,
                                           @NonNull Throwable t) {
                         progress.setVisibility(View.GONE);
                         btnIngresar.setEnabled(true);
                         Toast.makeText(LoginActivity.this,
-                                "No se pudo conectar al servidor.", Toast.LENGTH_LONG).show();
+                                ApiError.mensaje(t), Toast.LENGTH_LONG).show();
                     }
                 });
     }

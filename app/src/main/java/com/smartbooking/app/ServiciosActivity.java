@@ -12,7 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.smartbooking.app.api.ApiClient;
-import com.smartbooking.app.data.DatosRespaldo;
+import com.smartbooking.app.api.ApiError;
 import com.smartbooking.app.model.Servicio;
 
 import java.util.ArrayList;
@@ -54,28 +54,23 @@ public class ServiciosActivity extends AppCompatActivity {
             @Override
             public void onResponse(@NonNull Call<List<Servicio>> call,
                                    @NonNull Response<List<Servicio>> response) {
-                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                if (response.isSuccessful() && response.body() != null) {
                     datos.clear();
                     datos.addAll(response.body());
                     adapter.notifyDataSetChanged();
-                    txtEstado.setText("Servicios cargados desde el servidor");
+                    txtEstado.setText(datos.isEmpty()
+                            ? "No hay servicios cargados en el servidor."
+                            : "Servicios cargados desde el servidor");
                 } else {
-                    mostrarRespaldo("Sin datos del servidor. Mostrando datos de ejemplo.");
+                    txtEstado.setText(ApiError.mensaje(response));
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<List<Servicio>> call, @NonNull Throwable t) {
-                mostrarRespaldo("No se pudo conectar al servidor. Mostrando datos de ejemplo.");
+                txtEstado.setText(ApiError.mensaje(t));
             }
         });
-    }
-
-    private void mostrarRespaldo(String mensaje) {
-        datos.clear();
-        datos.addAll(DatosRespaldo.servicios());
-        adapter.notifyDataSetChanged();
-        txtEstado.setText(mensaje);
     }
 
     // --- Adapter interno ---

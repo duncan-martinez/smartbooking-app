@@ -1,6 +1,5 @@
 package com.smartbooking.app;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,13 +17,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.smartbooking.app.api.ApiClientV2;
+import com.smartbooking.app.api.ApiClient;
 import com.smartbooking.app.api.ApiError;
 import com.smartbooking.app.data.SessionManager;
-import com.smartbooking.app.model.ActualizarTurno;
-import com.smartbooking.app.model.Profesional;
-import com.smartbooking.app.model.ResumenAdmin;
-import com.smartbooking.app.model.Turno;
+import com.smartbooking.app.model.ActualizarReserva;
+import com.smartbooking.app.model.Reserva;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,21 +30,22 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+/** Panel del administrador para confirmar, completar o cancelar reservas. */
 public class AdminTurnosActivity extends AppCompatActivity {
 
     private static final String[] ETIQUETAS = {
-            "Pendientes", "Confirmados", "Completados", "Cancelados", "Todos"
+            "Pendientes", "Confirmadas", "Completadas", "Canceladas", "Todas"
     };
     private static final String[] VALORES = {
-            "pendiente", "confirmado", "completado", "cancelado", null
+            "pendiente", "confirmado", "completada", "cancelada", null
     };
 
     private RecyclerView recycler;
     private TextView txtEstado, txtResumen;
     private ProgressBar progress;
     private Spinner spinnerFiltro;
-    private TurnoAdminAdapter adapter;
-    private final List<Turno> datos = new ArrayList<>();
+    private ReservaAdminAdapter adapter;
+    private final List<Reserva> datos = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,13 +61,13 @@ public class AdminTurnosActivity extends AppCompatActivity {
             finish();
             return;
         }
-        ApiClientV2.setToken(sesion.getToken());
 
         recycler = findViewById(R.id.recyclerAdmin);
         txtEstado = findViewById(R.id.txtEstadoAdmin);
         txtResumen = findViewById(R.id.txtResumenAdmin);
         progress = findViewById(R.id.progressAdmin);
         spinnerFiltro = findViewById(R.id.spinnerFiltroEstado);
+        txtResumen.setText("Administracion de la sala unica");
 
         ArrayAdapter<String> filtro = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, ETIQUETAS);
@@ -79,7 +77,7 @@ public class AdminTurnosActivity extends AppCompatActivity {
             @Override
             public void onItemSelected(android.widget.AdapterView<?> parent, View view,
                                        int position, long id) {
-                cargarTurnos();
+                cargarReservas();
             }
 
             @Override
@@ -87,218 +85,120 @@ public class AdminTurnosActivity extends AppCompatActivity {
             }
         });
 
-        adapter = new TurnoAdminAdapter(datos, this::gestionarTurno);
+        adapter = new ReservaAdminAdapter(datos, this::gestionarReserva);
         recycler.setLayoutManager(new LinearLayoutManager(this));
         recycler.setAdapter(adapter);
-
-        cargarResumen();
-        cargarTurnos();
+        cargarReservas();
     }
 
-    private void cargarResumen() {
-        ApiClientV2.getApiService().resumen().enqueue(new Callback<ResumenAdmin>() {
-            @Override
-            public void onResponse(@NonNull Call<ResumenAdmin> call,
-                                   @NonNull Response<ResumenAdmin> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    ResumenAdmin r = response.body();
-                    txtResumen.setText("Pendientes: " + r.getPendientes()
-                            + "  |  Confirmados: " + r.getConfirmados()
-                            + "  |  Hoy: " + r.getHoy()
-                            + "  |  Profesionales: " + r.getProfesionalesActivos());
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ResumenAdmin> call, @NonNull Throwable t) {
-                txtResumen.setText("No se pudo cargar el resumen.");
-            }
-        });
-    }
-
-    private void cargarTurnos() {
+    private void cargarReservas() {
         if (adapter == null) {
             return;
         }
         String estado = VALORES[spinnerFiltro.getSelectedItemPosition()];
         progress.setVisibility(View.VISIBLE);
-        txtEstado.setText("Cargando turnos...");
-        ApiClientV2.getApiService().turnos(estado).enqueue(new Callback<List<Turno>>() {
-            @Override
-            public void onResponse(@NonNull Call<List<Turno>> call,
-                                   @NonNull Response<List<Turno>> response) {
-                progress.setVisibility(View.GONE);
-                if (response.isSuccessful() && response.body() != null) {
-                    datos.clear();
-                    datos.addAll(response.body());
-                    adapter.notifyDataSetChanged();
-                    txtEstado.setText(datos.isEmpty()
-                            ? "No hay turnos con ese filtro."
-                            : "Turnos encontrados: " + datos.size());
-                } else {
-                    txtEstado.setText(ApiError.mensaje(response));
-                }
-            }
+        txtEstado.setText("Cargando reservas...");
+        ApiClient.getApiService().reservas(estado)
+                .enqueue(new Callback<List<Reserva>>() {
+                    @Override
+                    public void onResponse(@NonNull Call<List<Reserva>> call,
+                                           @NonNull Response<List<Reserva>> response) {
+                        progress.setVisibility(View.GONE);
+                        if (response.isSuccessful() && response.body() != null) {
+                            datos.clear();
+                            datos.addAll(response.body());
+                            adapter.notifyDataSetChanged();
+                            txtEstado.setText(datos.isEmpty()
+                                    ? "No hay reservas con ese filtro."
+                                    : "Reservas encontradas: " + datos.size());
+                        } else {
+                            txtEstado.setText(ApiError.mensaje(response));
+                        }
+                    }
 
-            @Override
-            public void onFailure(@NonNull Call<List<Turno>> call, @NonNull Throwable t) {
-                progress.setVisibility(View.GONE);
-                txtEstado.setText("No se pudo conectar al servidor.");
-            }
-        });
+                    @Override
+                    public void onFailure(@NonNull Call<List<Reserva>> call,
+                                          @NonNull Throwable t) {
+                        progress.setVisibility(View.GONE);
+                        txtEstado.setText(ApiError.mensaje(t));
+                    }
+                });
     }
 
-    private void gestionarTurno(Turno turno) {
+    private void gestionarReserva(Reserva reserva) {
         final List<String> opciones = new ArrayList<>();
         final List<String> claves = new ArrayList<>();
 
-        if (turno.estaPendiente() || turno.estaConfirmado()) {
-            opciones.add("Asignar profesional");
-            claves.add("profesional");
-        }
-        if (turno.estaPendiente()) {
-            opciones.add("Confirmar turno");
+        if (reserva.estaPendiente()) {
+            opciones.add("Confirmar reserva");
             claves.add("confirmado");
         }
-        if (turno.estaConfirmado()) {
-            opciones.add("Marcar como completado");
-            claves.add("completado");
+        if (reserva.estaConfirmada()) {
+            opciones.add("Marcar como completada");
+            claves.add("completada");
         }
-        if (!turno.estaCancelado() && !turno.estaCompletado()) {
-            opciones.add("Cancelar turno");
-            claves.add("cancelado");
+        if (!reserva.estaCerrada()) {
+            opciones.add("Cancelar reserva");
+            claves.add("cancelada");
         }
 
         if (opciones.isEmpty()) {
-            Toast.makeText(this, "Este turno ya esta cerrado.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Esta reserva ya esta cerrada.",
+                    Toast.LENGTH_SHORT).show();
             return;
         }
 
         new AlertDialog.Builder(this)
-                .setTitle(turno.getServicioNombre() + " - " + turno.getCliente())
-                .setItems(opciones.toArray(new String[0]), (dialogo, indice) -> {
-                    String clave = claves.get(indice);
-                    if ("profesional".equals(clave)) {
-                        asignarProfesional(turno);
-                    } else {
-                        cambiarEstado(turno, clave);
-                    }
-                })
+                .setTitle("Reserva de " + reserva.getUsuarioNombre())
+                .setItems(opciones.toArray(new String[0]), (dialogo, indice) ->
+                        cambiarEstado(reserva, claves.get(indice)))
                 .setNegativeButton("Cerrar", null)
                 .show();
     }
 
-    private void asignarProfesional(Turno turno) {
+    private void cambiarEstado(Reserva reserva, String nuevoEstado) {
         progress.setVisibility(View.VISIBLE);
-        ApiClientV2.getApiService()
-                .profesionalesLibres(turno.getFecha(), turno.getHora(),
-                        turno.getId(), turno.getServicio())
-                .enqueue(new Callback<List<Profesional>>() {
+        ApiClient.getApiService()
+                .actualizarReserva(
+                        reserva.getId(),
+                        ActualizarReserva.estado(nuevoEstado)
+                )
+                .enqueue(new Callback<Reserva>() {
                     @Override
-                    public void onResponse(@NonNull Call<List<Profesional>> call,
-                                           @NonNull Response<List<Profesional>> response) {
+                    public void onResponse(@NonNull Call<Reserva> call,
+                                           @NonNull Response<Reserva> response) {
                         progress.setVisibility(View.GONE);
-                        if (!response.isSuccessful() || response.body() == null) {
+                        if (response.isSuccessful()) {
+                            Toast.makeText(AdminTurnosActivity.this,
+                                    "Reserva actualizada.", Toast.LENGTH_SHORT).show();
+                            cargarReservas();
+                        } else {
                             Toast.makeText(AdminTurnosActivity.this,
                                     ApiError.mensaje(response), Toast.LENGTH_LONG).show();
-                            return;
                         }
-                        final List<Profesional> libres = response.body();
-                        if (libres.isEmpty()) {
-                            Toast.makeText(AdminTurnosActivity.this,
-                                    "No hay profesionales libres en ese horario.",
-                                    Toast.LENGTH_LONG).show();
-                            return;
-                        }
-                        String[] nombres = new String[libres.size()];
-                        for (int i = 0; i < libres.size(); i++) {
-                            nombres[i] = libres.get(i).toString();
-                        }
-                        new AlertDialog.Builder(AdminTurnosActivity.this)
-                                .setTitle("Elegir profesional")
-                                .setItems(nombres, (dialogo, indice) ->
-                                        guardarProfesional(turno, libres.get(indice).getId()))
-                                .setNegativeButton("Cancelar", null)
-                                .show();
                     }
 
                     @Override
-                    public void onFailure(@NonNull Call<List<Profesional>> call,
+                    public void onFailure(@NonNull Call<Reserva> call,
                                           @NonNull Throwable t) {
                         progress.setVisibility(View.GONE);
                         Toast.makeText(AdminTurnosActivity.this,
-                                "No se pudo consultar profesionales.",
-                                Toast.LENGTH_LONG).show();
+                                ApiError.mensaje(t), Toast.LENGTH_LONG).show();
                     }
                 });
     }
-
-    private void guardarProfesional(Turno turno, Integer profesionalId) {
-        progress.setVisibility(View.VISIBLE);
-        ApiClientV2.getApiService()
-                .actualizarTurno(turno.getId(), ActualizarTurno.profesional(profesionalId))
-                .enqueue(new Callback<Turno>() {
-                    @Override
-                    public void onResponse(@NonNull Call<Turno> call,
-                                           @NonNull Response<Turno> response) {
-                        progress.setVisibility(View.GONE);
-                        aplicarRespuesta(response, "Profesional asignado.");
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<Turno> call, @NonNull Throwable t) {
-                        progress.setVisibility(View.GONE);
-                        Toast.makeText(AdminTurnosActivity.this,
-                                "No se pudo conectar al servidor.", Toast.LENGTH_LONG).show();
-                    }
-                });
-    }
-
-    private void cambiarEstado(Turno turno, String nuevoEstado) {
-        progress.setVisibility(View.VISIBLE);
-        ApiClientV2.getApiService()
-                .actualizarTurno(turno.getId(), ActualizarTurno.estado(nuevoEstado))
-                .enqueue(new Callback<Turno>() {
-                    @Override
-                    public void onResponse(@NonNull Call<Turno> call,
-                                           @NonNull Response<Turno> response) {
-                        progress.setVisibility(View.GONE);
-                        aplicarRespuesta(response, "Turno actualizado.");
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<Turno> call, @NonNull Throwable t) {
-                        progress.setVisibility(View.GONE);
-                        Toast.makeText(AdminTurnosActivity.this,
-                                "No se pudo conectar al servidor.", Toast.LENGTH_LONG).show();
-                    }
-                });
-    }
-
-    private void aplicarRespuesta(Response<Turno> response, String mensajeExito) {
-        if (response.isSuccessful()) {
-            Toast.makeText(this, mensajeExito, Toast.LENGTH_SHORT).show();
-            cargarResumen();
-            cargarTurnos();
-        } else {
-            Toast.makeText(this, ApiError.mensaje(response), Toast.LENGTH_LONG).show();
-        }
-    }
-
-
 
     public interface OnGestionar {
-        void gestionar(Turno turno);
+        void gestionar(Reserva reserva);
     }
 
-    // --- Adapter interno ---
-    private static class TurnoAdminAdapter
-            extends RecyclerView.Adapter<TurnoAdminAdapter.VH> {
+    private static class ReservaAdminAdapter
+            extends RecyclerView.Adapter<ReservaAdminAdapter.VH> {
 
-        private final List<Turno> items;
+        private final List<Reserva> items;
         private final OnGestionar listener;
 
-        TurnoAdminAdapter(List<Turno> items, OnGestionar listener) {
+        ReservaAdminAdapter(List<Reserva> items, OnGestionar listener) {
             this.items = items;
             this.listener = listener;
         }
@@ -313,22 +213,21 @@ public class AdminTurnosActivity extends AppCompatActivity {
 
         @Override
         public void onBindViewHolder(@NonNull VH holder, int position) {
-            Turno t = items.get(position);
-            holder.servicio.setText(t.getServicioNombre());
-            holder.cliente.setText("Cliente: " + safe(t.getCliente()));
-            holder.fecha.setText(safe(t.getFecha()) + "  " + safe(t.getHora())
-                    + (t.getMotivo() == null || t.getMotivo().isEmpty()
-                    ? "" : "  -  " + t.getMotivo()));
-            String profesional = t.getProfesionalNombre();
-            holder.profesional.setText("Profesional: "
-                    + (profesional == null || profesional.isEmpty()
-                    ? "sin asignar" : profesional));
-            holder.estado.setText("Estado: " + safe(t.getEstado()));
-            holder.btnGestionar.setOnClickListener(v -> listener.gestionar(t));
+            Reserva r = items.get(position);
+            holder.servicio.setText(safe(r.getSalaNombre(), "Sala principal"));
+            holder.cliente.setText("Cliente: " + safe(r.getUsuarioNombre(), "")
+                    + " (@" + safe(r.getUsuarioUsername(), "") + ")");
+            holder.fecha.setText(safe(r.getFecha(), "") + "  "
+                    + safe(r.getHoraInicio(), "") + " - " + safe(r.getHoraFin(), "")
+                    + (r.getMotivo() == null || r.getMotivo().isEmpty()
+                    ? "" : "  -  " + r.getMotivo()));
+            holder.profesional.setText("Reserva N. " + r.getId());
+            holder.estado.setText("Estado: " + safe(r.getEstado(), ""));
+            holder.btnGestionar.setOnClickListener(v -> listener.gestionar(r));
         }
 
-        private static String safe(String valor) {
-            return valor == null ? "" : valor;
+        private static String safe(String valor, String defecto) {
+            return valor == null || valor.isEmpty() ? defecto : valor;
         }
 
         @Override
@@ -356,4 +255,3 @@ public class AdminTurnosActivity extends AppCompatActivity {
         }
     }
 }
-

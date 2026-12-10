@@ -52,7 +52,7 @@
             android:id="@+id/edtLoginPassword"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Minimo 6 caracteres"
+            android:hint="Minimo 9 caracteres"
             android:inputType="textPassword"
             android:autofillHints="password"
             android:layout_marginBottom="20dp" />

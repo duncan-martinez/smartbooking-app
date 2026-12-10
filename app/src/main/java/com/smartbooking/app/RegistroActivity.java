@@ -12,11 +12,11 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.smartbooking.app.api.ApiClientV2;
+import com.smartbooking.app.api.ApiClient;
 import com.smartbooking.app.api.ApiError;
 import com.smartbooking.app.data.SessionManager;
+import com.smartbooking.app.model.AuthResponse;
 import com.smartbooking.app.model.RegistroRequest;
-import com.smartbooking.app.model.RespuestaAuth;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -57,9 +57,14 @@ public class RegistroActivity extends AppCompatActivity {
                     Toast.LENGTH_SHORT).show();
             return;
         }
-        if (password.length() < 6) {
-            Toast.makeText(this, "La contrasena debe tener al menos 6 caracteres",
-                    Toast.LENGTH_SHORT).show();
+        if (password.length() < 9
+                || !password.matches(".*[A-Z].*")
+                || !password.matches(".*[a-z].*")
+                || !password.matches(".*[0-9].*")) {
+            Toast.makeText(this,
+                    "La contrasena debe tener 9 caracteres o mas, "
+                            + "con mayuscula, minuscula y numero",
+                    Toast.LENGTH_LONG).show();
             return;
         }
         if (nombre.isEmpty()) {
@@ -70,22 +75,20 @@ public class RegistroActivity extends AppCompatActivity {
         progress.setVisibility(View.VISIBLE);
         btnCrear.setEnabled(false);
 
-        ApiClientV2.getApiService()
+        ApiClient.getApiService()
                 .registro(new RegistroRequest(usuario, password, nombre, telefono))
-                .enqueue(new Callback<RespuestaAuth>() {
+                .enqueue(new Callback<AuthResponse>() {
                     @Override
-                    public void onResponse(@NonNull Call<RespuestaAuth> call,
-                                           @NonNull Response<RespuestaAuth> response) {
+                    public void onResponse(@NonNull Call<AuthResponse> call,
+                                           @NonNull Response<AuthResponse> response) {
                         progress.setVisibility(View.GONE);
                         btnCrear.setEnabled(true);
                         if (response.isSuccessful() && response.body() != null
-                                && response.body().getToken() != null) {
-                            RespuestaAuth auth = response.body();
-                            SessionManager.get(RegistroActivity.this)
-                                    .guardarSesion(auth.getToken(), auth.getUsuario());
-                            ApiClientV2.setToken(auth.getToken());
+                                && response.body().getAccess() != null) {
+                            AuthResponse auth = response.body();
+                            SessionManager.get(RegistroActivity.this).guardarSesion(auth);
                             Toast.makeText(RegistroActivity.this,
-                                    "Cuenta creada. Ya podes reservar turnos.",
+                                    "Cuenta creada. Ya podes reservar la sala.",
                                     Toast.LENGTH_LONG).show();
                             setResult(Activity.RESULT_OK);
                             startActivity(new Intent(RegistroActivity.this, MainActivity.class)
@@ -99,12 +102,12 @@ public class RegistroActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onFailure(@NonNull Call<RespuestaAuth> call,
+                    public void onFailure(@NonNull Call<AuthResponse> call,
                                           @NonNull Throwable t) {
                         progress.setVisibility(View.GONE);
                         btnCrear.setEnabled(true);
                         Toast.makeText(RegistroActivity.this,
-                                "No se pudo conectar al servidor.", Toast.LENGTH_LONG).show();
+                                ApiError.mensaje(t), Toast.LENGTH_LONG).show();
                     }
                 });
     }
