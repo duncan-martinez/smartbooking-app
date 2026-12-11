@@ -27,7 +27,9 @@
 
         <activity android:name=".ServiciosActivity" android:exported="false" />
         <activity android:name=".ReservarActivity" android:exported="false" />
+        <activity android:name=".ReservarTurnoActivity" android:exported="false" />
         <activity android:name=".MisTurnosActivity" android:exported="false" />
+        <activity android:name=".MisTurnosServicioActivity" android:exported="false" />
         <activity android:name=".LoginActivity" android:exported="false" />
         <activity android:name=".RegistroActivity" android:exported="false" />
         <activity android:name=".PerfilActivity" android:exported="false" />

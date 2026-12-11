@@ -20,10 +20,13 @@ Esta app Android se conecta a un backend Django usando una API REST (JSON).
    - El script detecta el celular o el emulador solo.
    - Compila la app la primera vez (puede tardar unos minutos).
    - Al final dice: **LISTO. La app SmartBooking ya esta abierta.**
-3. Proba los 3 botones:
+3. Proba los botones:
    - **Ver Servicios** -> lista de servicios (traidos del servidor).
-   - **Reservar Turno** -> completa el form y confirma (crea el turno de verdad).
-   - **Mis Turnos** -> ver todos los turnos guardados.
+   - **Reservar la sala** / **Mis reservas** -> flujo anterior de la sala unica.
+   - **Reservar turno** (con sesion iniciada) -> elegi servicio, fecha y horario
+     libre; crea el turno de verdad (`/api/v2/turnos/`).
+   - **Mis turnos** (con sesion iniciada) -> tus turnos, con botones para
+     **reprogramar** y **cancelar** mientras esten pendientes.
 
 ## Conexion (IMPORTANTE)
 

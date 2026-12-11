@@ -12,7 +12,7 @@ import com.smartbooking.app.data.SessionManager;
 public class MainActivity extends AppCompatActivity {
 
     private TextView txtBienvenida;
-    private Button btnSesion, btnAdminTurnos, btnUsuarios;
+    private Button btnSesion, btnAdminTurnos, btnUsuarios, btnReservarTurno, btnMisTurnosServicio;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,6 +27,8 @@ public class MainActivity extends AppCompatActivity {
         btnSesion = findViewById(R.id.btnSesion);
         btnAdminTurnos = findViewById(R.id.btnAdminTurnos);
         btnUsuarios = findViewById(R.id.btnUsuarios);
+        btnReservarTurno = findViewById(R.id.btnReservarTurno);
+        btnMisTurnosServicio = findViewById(R.id.btnMisTurnosServicio);
         Button btnServicios = findViewById(R.id.btnServicios);
         Button btnReservar = findViewById(R.id.btnReservar);
         Button btnMisTurnos = findViewById(R.id.btnMisTurnos);
@@ -59,6 +61,12 @@ public class MainActivity extends AppCompatActivity {
 
         btnContacto.setOnClickListener(v ->
                 startActivity(new Intent(this, ContactoActivity.class)));
+
+        btnReservarTurno.setOnClickListener(v ->
+                startActivity(new Intent(this, ReservarTurnoActivity.class)));
+
+        btnMisTurnosServicio.setOnClickListener(v ->
+                startActivity(new Intent(this, MisTurnosServicioActivity.class)));
     }
 
     @Override
@@ -76,6 +84,9 @@ public class MainActivity extends AppCompatActivity {
         }
         btnAdminTurnos.setVisibility(sesion.esAdmin() ? Button.VISIBLE : Button.GONE);
         btnUsuarios.setVisibility(sesion.esAdmin() ? Button.VISIBLE : Button.GONE);
+        int visibilidad = sesion.haySesion() ? Button.VISIBLE : Button.GONE;
+        btnReservarTurno.setVisibility(visibilidad);
+        btnMisTurnosServicio.setVisibility(visibilidad);
     }
 }
 

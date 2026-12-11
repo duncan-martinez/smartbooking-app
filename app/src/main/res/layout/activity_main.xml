@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="24dp"
+    android:fillViewport="true"
     android:background="#FFFFFF">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="24dp"
+        android:background="#FFFFFF">
 
     <TextView
         android:layout_width="wrap_content"
@@ -37,6 +43,22 @@
         android:layout_height="wrap_content"
         android:text="Ingresar"
         android:layout_marginTop="24dp" />
+
+    <Button
+        android:id="@+id/btnReservarTurno"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Reservar turno"
+        android:visibility="gone"
+        android:layout_marginTop="12dp" />
+
+    <Button
+        android:id="@+id/btnMisTurnosServicio"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Mis turnos"
+        android:visibility="gone"
+        android:layout_marginTop="12dp" />
 
     <Button
         android:id="@+id/btnReservar"
@@ -89,5 +111,7 @@
         android:visibility="gone"
         android:layout_marginTop="12dp" />
 
-</LinearLayout>
+    </LinearLayout>
+
+</ScrollView>
 

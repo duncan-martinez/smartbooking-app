@@ -74,12 +74,20 @@ proyecto. `iniciar_app.bat` lo detecta y lo instala **sin compilar nada**.
 
 - **Iniciar sesión**: `POST /api/auth/login/` con `admin` / `admin12345`
   (administrador) o `cliente` / `cliente12345` (cliente).
-- **Ver Servicios**: lista de servicios (`GET /api/servicios/`).
-- **Reservar Turno**: crea una reserva (`POST /api/reservas/`).
-- **Mis Turnos**: reservas del usuario (`GET /api/reservas/`).
+- **Ver Servicios**: lista de servicios (`GET /api/v2/servicios/`).
+- **Reservar turno** (requiere sesión): elige servicio, fecha y un horario
+  libre (`GET /api/v2/disponibilidad/` + `POST /api/v2/turnos/`).
+- **Mis turnos** (requiere sesión): turnos del usuario (`GET /api/v2/mis-turnos/`),
+  con opciones de **reprogramar** (`PATCH /api/v2/turnos/{id}/`) y **cancelar**
+  (`DELETE /api/v2/turnos/{id}/`) mientras estén pendientes.
+- **Reservar la sala** / **Mis reservas**: flujo anterior sobre `/api/reservas/`
+  (se mantiene para la demo de la sala única).
 
 Todas las pantallas leen y escriben en el backend. Si el backend está apagado, la
 app abre igual pero muestra un mensaje de error de conexión.
+
+El login guarda el **access token JWT** en `SessionManager` y la app lo envía como
+`Authorization: Bearer <token>`, aceptado por las rutas v2 del backend.
 
 ## Actualizar el proyecto después de un cambio (`git pull`)
 
@@ -93,7 +101,7 @@ viene en `apk/app-debug.apk`, así después de un `git pull` nunca queda instala
 una versión vieja. Si el servidor que está encendido es el anterior, el script
 avisa y no abre la app (esa versión fallaba con `404 Not Found` al iniciar sesión).
 
-Versión actual de la app: **1.1** (`versionCode 2`).
+Versión actual de la app: **1.2** (`versionCode 3`).
 
 ## Notas
 
