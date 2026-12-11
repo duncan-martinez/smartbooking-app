@@ -72,12 +72,28 @@ proyecto. `iniciar_app.bat` lo detecta y lo instala **sin compilar nada**.
 
 ## Pantallas
 
+- **Iniciar sesión**: `POST /api/auth/login/` con `admin` / `admin12345`
+  (administrador) o `cliente` / `cliente12345` (cliente).
 - **Ver Servicios**: lista de servicios (`GET /api/servicios/`).
-- **Reservar Turno**: formulario para crear un turno (`POST /api/turnos/`).
-- **Mis Turnos**: turnos reservados (`GET /api/turnos/`).
+- **Reservar Turno**: crea una reserva (`POST /api/reservas/`).
+- **Mis Turnos**: reservas del usuario (`GET /api/reservas/`).
 
-Las tres pantallas leen y escriben en el backend. Si el backend está apagado, la
+Todas las pantallas leen y escriben en el backend. Si el backend está apagado, la
 app abre igual pero muestra un mensaje de error de conexión.
+
+## Actualizar el proyecto después de un cambio (`git pull`)
+
+1. Cerrar la app y **todas** las ventanas negras del servidor.
+2. En la carpeta del backend: `git pull`
+3. En esta carpeta: `git pull`
+4. Doble clic en `INICIAR_TODO.bat`.
+
+El script instala la app **más nueva** entre la compilada en esta PC y la que
+viene en `apk/app-debug.apk`, así después de un `git pull` nunca queda instalada
+una versión vieja. Si el servidor que está encendido es el anterior, el script
+avisa y no abre la app (esa versión fallaba con `404 Not Found` al iniciar sesión).
+
+Versión actual de la app: **1.1** (`versionCode 2`).
 
 ## Notas
 

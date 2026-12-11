@@ -33,9 +33,13 @@ if not defined BACKEND if exist "..\smartbooking-backend\iniciar_servidor.bat" s
 
 REM ------------------------------------------------------------------
 REM  2) Si el servidor ya responde, no hace falta encenderlo
+REM     Ojo: tiene que ser el servidor NUEVO. Si en el puerto 8000 quedo
+REM     uno viejo, la app nueva falla al iniciar sesion con 404.
 REM ------------------------------------------------------------------
-call :servidor_responde
+call :servidor_actual
 if not errorlevel 1 goto servidor_listo
+call :servidor_viejo
+if not errorlevel 1 goto aviso_servidor_viejo
 if not defined BACKEND goto aviso_sin_carpeta
 
 echo   Encendiendo el servidor...
@@ -46,8 +50,10 @@ set /a ESPERA=0
 :esperando_servidor
 ping -n 4 127.0.0.1 >nul
 set /a ESPERA+=1
-call :servidor_responde
+call :servidor_actual
 if not errorlevel 1 goto servidor_listo
+call :servidor_viejo
+if not errorlevel 1 goto aviso_servidor_viejo
 if %ESPERA% GEQ 45 goto aviso_servidor_lento
 goto esperando_servidor
 
@@ -96,8 +102,44 @@ pause
 exit /b 0
 
 REM ------------------------------------------------------------------
-REM  Responde el servidor?  0 = si  1 = no
+REM  El servidor NUEVO esta respondiendo?  0 = si  1 = no
+REM  /api/health/ existe solo en el backend nuevo: es la forma segura de
+REM  saber que no quedo encendido un servidor viejo.
 REM ------------------------------------------------------------------
-:servidor_responde
+:servidor_actual
+powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; try{ $r=Invoke-WebRequest -Uri 'http://127.0.0.1:8000/api/health/' -TimeoutSec 5 -UseBasicParsing; if($r.StatusCode -eq 200){exit 0}else{exit 1} }catch{ exit 1 }" >nul 2>&1
+exit /b %errorlevel%
+
+REM ------------------------------------------------------------------
+REM  Responde un servidor VIEJO?  0 = si  1 = no
+REM  /api/servicios/ existe en las dos versiones del backend, asi que si
+REM  responde y /api/health/ no, el que esta encendido es el viejo.
+REM ------------------------------------------------------------------
+:servidor_viejo
 powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; try{ $r=Invoke-WebRequest -Uri 'http://127.0.0.1:8000/api/servicios/' -TimeoutSec 5 -UseBasicParsing; if($r.StatusCode -eq 200){exit 0}else{exit 1} }catch{ exit 1 }" >nul 2>&1
 exit /b %errorlevel%
+
+REM ------------------------------------------------------------------
+REM  Aviso: en el puerto 8000 hay un backend viejo
+REM ------------------------------------------------------------------
+:aviso_servidor_viejo
+echo.
+echo ============================================================
+echo   ATENCION: HAY UN SERVIDOR VIEJO ENCENDIDO
+echo ============================================================
+echo.
+echo   En el puerto 8000 quedo encendido el backend ANTERIOR
+echo   (el que no tiene /api/health/).
+echo.
+echo   Con ese servidor la app nueva NO puede iniciar sesion:
+echo   muestra "404 Not Found" al entrar con admin / admin12345.
+echo.
+echo   Que hacer:
+echo     1. Busca la otra ventana negra del servidor y cerrala
+echo        (o apreta Ctrl+C en esa ventana).
+echo     2. Volve a hacer doble clic en este archivo.
+echo.
+echo   No se abre la app para no mostrar ese error.
+echo.
+pause
+exit /b 1

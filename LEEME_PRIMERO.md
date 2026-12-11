@@ -15,6 +15,25 @@ falta abrirlo).
 
 La primera vez necesita **internet**, porque descarga lo que necesita Python.
 
+### Si te pasaron un cambio nuevo (`git pull`)
+
+1. Cerrá la app y **todas** las ventanas negras del servidor.
+2. En la carpeta del **backend**: `git pull`
+3. En la carpeta de la **app**: `git pull`
+4. Doble clic en `INICIAR_TODO.bat`.
+
+Una sola vez (cuando el proyecto todavía tenía la base de datos subida a GitHub),
+el `git pull` del backend puede decir que hay cambios locales en `db.sqlite3`.
+Se arregla así, dentro de la carpeta del backend:
+
+```
+git checkout -- db.sqlite3
+git pull
+```
+
+Después de eso, `db.sqlite3` ya no está en GitHub y el `git pull` funciona
+siempre sin hacer nada raro.
+
 ---
 
 ## Abrir la aplicacion
@@ -59,6 +78,15 @@ Cada vez que se abre, el programa deja un archivo llamado
 
 Si algo no funciona, **no toques nada**: mostra ese archivo o avisale al
 profesor con el mensaje que aparecio en pantalla.
+
+### La app dice "404 Not Found" al iniciar sesion
+
+Quedó encendido el **servidor viejo**. Solucion:
+
+1. Cerra todas las ventanas negras del servidor.
+2. Volve a hacer doble clic en `INICIAR_TODO.bat`.
+3. Antes de entrar a la app, abrí en el navegador
+   **http://127.0.0.1:8000/api/health/** y fijate que diga `"status": "ok"`.
 
 ---
 

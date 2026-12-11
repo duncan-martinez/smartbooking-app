@@ -10,8 +10,8 @@ Esta app Android se conecta a un backend Django usando una API REST (JSON).
 2. Haz **doble clic** en `iniciar_servidor.bat`.
    - Se abre una ventana negra. **Dejala abierta** durante toda la demo.
    - Deberia decir: `Starting development server at http://0.0.0.0:8000/`
-3. (Opcional) Abre en el navegador de la PC: http://localhost:8000/api/servicios/
-   para confirmar que devuelve la lista de servicios en JSON.
+3. (Opcional) Abre en el navegador de la PC: http://localhost:8000/api/health/
+   para confirmar que el backend nuevo responde `"status": "ok"`.
 
 ### 2) Encender la APP
 

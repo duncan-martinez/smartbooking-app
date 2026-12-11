@@ -295,18 +295,45 @@ REM ==================================================================
 REM  Revisar que el backend este respondiendo
 REM ==================================================================
 :revisar_backend
-powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; try{ $r=Invoke-WebRequest -Uri 'http://127.0.0.1:8000/api/servicios/' -TimeoutSec 6 -UseBasicParsing; if($r.StatusCode -eq 200){exit 0}else{exit 1} }catch{ exit 1 }" >nul 2>&1
+call :backend_actual
 if not errorlevel 1 goto backend_ok
+call :backend_viejo
+if not errorlevel 1 goto backend_viejo_encendido
 echo.
 echo   ATENCION: el backend no responde en http://127.0.0.1:8000
 echo   Abri primero iniciar_servidor.bat (carpeta smartbooking-backend).
 echo   La app va a abrir igual, pero va a mostrar error de conexion
 echo   hasta que el servidor este encendido.
 echo.
+call :log "ATENCION: el backend no responde"
+exit /b 0
+:backend_viejo_encendido
+echo.
+echo   ATENCION: en el puerto 8000 hay un backend VIEJO encendido
+echo   (el anterior, sin /api/health/).
+echo.
+echo   La app se abre igual, pero al iniciar sesion va a mostrar
+echo   "404 Not Found" porque esa ruta no existe en el servidor viejo.
+echo.
+echo   Solucion: cerra esa ventana del servidor y volve a abrir
+echo   INICIAR_TODO.bat (o iniciar_servidor.bat) para levantar el nuevo.
+echo.
+call :log "ATENCION: backend viejo encendido en el puerto 8000"
 exit /b 0
 :backend_ok
-echo   Backend OK: http://127.0.0.1:8000 responde.
+echo   Backend OK: http://127.0.0.1:8000 responde (version nueva).
+call :log "Backend OK (/api/health/ responde)"
 exit /b 0
+
+REM El backend NUEVO responde?  0 = si  1 = no
+:backend_actual
+powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; try{ $r=Invoke-WebRequest -Uri 'http://127.0.0.1:8000/api/health/' -TimeoutSec 6 -UseBasicParsing; if($r.StatusCode -eq 200){exit 0}else{exit 1} }catch{ exit 1 }" >nul 2>&1
+exit /b %errorlevel%
+
+REM Responde un backend VIEJO?  0 = si  1 = no
+:backend_viejo
+powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; try{ $r=Invoke-WebRequest -Uri 'http://127.0.0.1:8000/api/servicios/' -TimeoutSec 6 -UseBasicParsing; if($r.StatusCode -eq 200){exit 0}else{exit 1} }catch{ exit 1 }" >nul 2>&1
+exit /b %errorlevel%
 
 :traer_emulador
 if exist "mostrar_emulador.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "mostrar_emulador.ps1" >nul 2>&1
@@ -321,20 +348,35 @@ echo.
 exit /b 0
 
 REM ==================================================================
-REM  La app ya esta compilada?  (si falta, se compila)
+REM  Que app se instala?  (la mas nueva entre la compilada y la que
+REM  viene en la carpeta apk). Asi, despues de un "git pull", nunca
+REM  se instala por error una app compilada vieja en esta PC.
 REM ==================================================================
 :buscar_apk
-set "APK=app\build\outputs\apk\debug\app-debug.apk"
-set "APK_EXTERNO=apk\app-debug.apk"
-if exist "%APK%" echo   La app ya estaba preparada.
-if exist "%APK%" goto instalar
-if exist "%APK_EXTERNO%" goto usar_apk_externo
-goto compilar
+set "APK_BUILD=app\build\outputs\apk\debug\app-debug.apk"
+set "APK_REPO=apk\app-debug.apk"
+set "APK="
+set "ELEGIDO="
 
-:usar_apk_externo
+if not exist "%APK_BUILD%" goto buscar_apk_repo
+if not exist "%APK_REPO%" goto usar_apk_compilado
+
+for /f "delims=" %%R in ('powershell -NoProfile -Command "if((Get-Item '%APK_BUILD%').LastWriteTime -ge (Get-Item '%APK_REPO%').LastWriteTime){'build'}else{'repo'}"') do set "ELEGIDO=%%R"
+if /I "%ELEGIDO%"=="build" goto usar_apk_compilado
+goto usar_apk_repo
+
+:usar_apk_compilado
+set "APK=%APK_BUILD%"
+echo   La app ya estaba preparada en esta PC.
+call :log "APK elegido: %APK%"
+goto instalar
+
+:buscar_apk_repo
+if not exist "%APK_REPO%" goto compilar
+:usar_apk_repo
+set "APK=%APK_REPO%"
 echo   Usando la app que viene con el proyecto.
-echo.
-set "APK=%APK_EXTERNO%"
+call :log "APK elegido: %APK%"
 goto instalar
 
 :compilar
@@ -349,9 +391,12 @@ if defined JAVA_HOME echo   Usando Java de Android Studio.
 
 call gradlew.bat assembleDebug
 if errorlevel 1 goto error_compilar
+
+set "APK=%APK_BUILD%"
 if not exist "%APK%" goto error_compilar
 echo.
 echo   App compilada correctamente.
+call :log "APK compilado ahora: %APK%"
 echo.
 
 REM ==================================================================
@@ -360,8 +405,19 @@ REM ==================================================================
 :instalar
 echo   Instalando la app...
 echo   Si aparece un cartel en el telefono, apreta Permitir.
-"%ADB%" %SERIE% install -r "%APK%"
+"%ADB%" %SERIE% install -r "%APK%" >> "ultimo_arranque.txt" 2>&1
+if not errorlevel 1 goto instalado
+
+REM La app instalada puede ser de otra firma/version y Android la rechaza.
+REM En ese caso se desinstala (se pierden solo los datos locales) y se
+REM instala de cero.
+echo.
+echo   No se pudo actualizar la app instalada. Se instala de nuevo...
+"%ADB%" %SERIE% uninstall com.smartbooking.app >> "ultimo_arranque.txt" 2>&1
+"%ADB%" %SERIE% install "%APK%" >> "ultimo_arranque.txt" 2>&1
 if errorlevel 1 goto error_instalar
+:instalado
+call :log "App instalada desde %APK%"
 echo.
 echo   Abriendo SmartBooking...
 goto abrir_app
